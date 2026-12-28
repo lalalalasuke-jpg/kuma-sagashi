@@ -43,6 +43,13 @@ button,.btn{font:inherit;color:inherit;border:0;border-radius:999px;background:#
 .maru{border:calc(4px*var(--k)) solid var(--red);box-shadow:0 0 0 calc(2px*var(--k)) #fffc,inset 0 0 0 calc(2px*var(--k)) #fffc;animation:pop .35s ease-out}
 .hint{background:#ffe56640;border:calc(3px*var(--k)) dashed #e09a00;box-shadow:0 0 0 calc(2px*var(--k)) #fff8;animation:pop .35s ease-out}
 .batsu{color:#4b6fb5;font-weight:bold;font-size:calc(30px*var(--k));line-height:1;text-shadow:0 0 calc(4px*var(--k)) #fff,0 0 calc(4px*var(--k)) #fff;animation:out .8s forwards}
+.onpu{color:#d9822b}
+#fuki{position:absolute;left:10px;right:10px;bottom:calc(62px + env(safe-area-inset-bottom));margin:0 auto;max-width:440px;display:none;align-items:center;gap:10px;background:var(--paper);border:2px solid var(--main);border-radius:18px;padding:8px 14px 8px 10px;box-shadow:0 3px 10px #0004;pointer-events:none;z-index:3}
+#fuki.on{display:flex;animation:fu .2s ease-out}
+#fuki.ue{bottom:auto;top:calc(58px + env(safe-area-inset-top))}
+#fuki img{height:58px;flex:none}
+#fuki span{white-space:pre-line;font-size:14px;line-height:1.55}
+@keyframes fu{from{opacity:0;transform:translateY(6px)}}
 @keyframes pop{from{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
 @keyframes out{60%{opacity:1}to{opacity:0}}
 /* お話のまど */
@@ -59,10 +66,11 @@ button,.btn{font:inherit;color:inherit;border:0;border-radius:999px;background:#
 <div id="play">
   <div id="top"><button id="back">もどる</button><b id="ttl"></b><button id="snd"></button></div>
   <div id="stage"></div>
+  <div id="fuki" role="status"><img src="img/kuma_base.webp" alt="くま紳士"><span></span></div>
   <div id="foot"><button id="zout" aria-label="小さく">－</button><button id="zin" aria-label="大きく">＋</button><div id="msg"></div><button id="hint">ヒント</button></div>
 </div>
 <div id="modal"><div id="box"></div></div>
-<script src="data.js?v=e0d6f7fe"></script>
+<script src="data.js?v=344103ff"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -83,7 +91,7 @@ const closeModal = () => $("modal").classList.remove("on");
 
 // ===== いちらん =====
 function home(){
-  P = null; $("play").classList.remove("on"); $("home").style.display = "";
+  fuki(); P = null; $("play").classList.remove("on"); $("home").style.display = "";
   const n = MONDAI.filter(q=>REC.done[q.id]).length;
   $("home").innerHTML = `<div id="head"><img src="img/kuma_base.webp" alt="くま紳士ららすけ"><div><h1>くま紳士の<br>さがしもの</h1><div class="small">探し絵と間違い探し</div></div></div>
     <div class="small" style="text-align:center">時間制限はないので、ごゆっくりどうぞ。<br>みつけた問題 <b>${n}</b> / ${MONDAI.length}</div>
@@ -135,21 +143,34 @@ function bindView(v){
     }
     pt.set(e.pointerId,p);
   };
-  const up = e => { if(!pt.has(e.pointerId)) return; const p = pos(e); pt.delete(e.pointerId); if(e.type==="pointerup" && !pt.size && !moved && !multi) tap(p); if(pt.size) moved = true; };
+  const up = e => { if(!pt.has(e.pointerId)) return; const p = pos(e); pt.delete(e.pointerId); if(e.type==="pointerup" && !pt.size && !moved && !multi) tap(p, e.clientY); if(pt.size) moved = true; };
   v.onpointerup = up; v.onpointercancel = up;
   v.onwheel = e => { e.preventDefault(); const p = pos(e); zoom(Math.exp(-e.deltaY*.0015), p.x, p.y); };
 }
 const px = () => P.q.w/(P.bw*P.s);                                   // 画面の1px が、元の絵の何px か
-function tap(p){
+function tap(p, sy){
   if(!P || P.over) return;
   const q = P.q, x = (p.x-P.x)*px(), y = (p.y-P.y)*px();
   if(x<0||y<0||x>q.w||y>q.h) return;
   const near = ([ax,ay,r],min) => Math.hypot(ax-x,ay-y) <= Math.max(r*1.1, min*px());      // 指でも押しやすいように、小さい所は広めに
   let best = -1, bd = 1e9;
   q.ans.forEach((a,i)=>{ const d = Math.hypot(a[0]-x,a[1]-y); if(near(a,20) && d<bd){ bd = d; best = i; } });
+  fuki();
   if(best>=0){ if(!P.found.has(best)) found(best); return; }
+  // そっくりさんと、寄り道のひとこと。いちばん近いものを選ぶ
+  const yo = [...q.nise.map(a=>[a,1]), ...q.yori.map(a=>[a,0])].filter(([a])=>near(a,16)).sort(([a],[b])=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];
+  if(yo) fuki(yo[0][3], sy);
+  if(yo && !yo[1]){ se("tap"); mark(`<div class="batsu onpu" style="left:${x/q.w*100}%;top:${y/q.h*100}%">♪</div>`, 800); return; }
   se("miss"); mark(`<div class="batsu" style="left:${x/q.w*100}%;top:${y/q.h*100}%">✕</div>`, 800);
-  say(q.nise.some(a=>near(a,0)) ? "おや、そっくりさんでしたな" : "");
+  say();
+}
+// くま紳士の吹き出し。押した所が下のほうなら上に、上のほうなら下に出す（絵をかくさないように）
+let fukiT;
+function fuki(t, y){
+  clearTimeout(fukiT); const f = $("fuki"); f.classList.remove("on"); if(!t) return;
+  f.lastElementChild.textContent = t;
+  f.classList.toggle("ue", y > innerHeight/2); void f.offsetWidth; f.classList.add("on");
+  fukiT = setTimeout(()=>f.classList.remove("on"), 2000+t.length*90);
 }
 function mark(html, ms){ document.querySelectorAll(".marks").forEach(m=>{ m.insertAdjacentHTML("beforeend", html); const el = m.lastElementChild; if(ms) setTimeout(()=>el.remove(), ms); }); }
 const ring = (cls,x,y,r) => `<div class="${cls}" style="left:${x/P.q.w*100}%;top:${y/P.q.h*100}%;width:${r*2/P.q.w*100}%;aspect-ratio:1"></div>`;
