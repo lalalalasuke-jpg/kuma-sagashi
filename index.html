@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>くま紳士のさがしもの — 探し絵と間違い探し</title>
+<meta name="description" content="くま紳士ららすけの、探し絵と間違い探し。時間制限なし、ブラウザで無料で遊べます">
+<link rel="icon" href="img/kuma_base.webp">
+<style>
+:root{--ink:#4d3a30;--paper:#fffaf0;--bg:#f4ead9;--main:#a8623f;--red:#e0364a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"UD デジタル 教科書体 N-R","Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;line-height:1.7}
+button,.btn{font:inherit;color:inherit;border:0;border-radius:999px;background:#fff;padding:9px 18px;box-shadow:0 1px 3px #0003;cursor:pointer;text-decoration:none;display:inline-block}
+.main{background:var(--main);color:#fff;font-weight:bold}
+.small{font-size:13px;opacity:.85}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+/* いちらん */
+#home{max-width:760px;margin:0 auto;padding:18px 14px 40px}
+#head{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px}
+#head img{height:120px}
+#head h1{font-size:25px;margin:0;line-height:1.35}
+#list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+@media (min-width:640px){#list{grid-template-columns:repeat(3,1fr)}}
+.q{padding:0;border-radius:16px;overflow:hidden;background:var(--paper);text-align:center;position:relative;line-height:1.5}
+.q img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.q b{display:block;padding:7px 6px 0;font-size:15px}
+.q span{display:block;font-size:12px;opacity:.8;padding-bottom:8px}
+.q i{position:absolute;top:8px;right:8px;background:var(--red);color:#fff;font-style:normal;font-weight:bold;font-size:13px;border-radius:999px;padding:3px 10px;transform:rotate(8deg);box-shadow:0 1px 4px #0004}
+/* 遊ぶ画面 */
+#play{position:fixed;inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#play.on{display:flex}
+#top,#foot{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px}
+#top b{flex:1;text-align:center;font-size:16px;line-height:1.3}
+#top button,#foot button{padding:7px 14px;font-size:14px;white-space:nowrap}
+#msg{flex:1;text-align:center;font-size:14px;line-height:1.4}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:6px}
+#stage.tate{flex-direction:column}
+.view{position:relative;overflow:hidden;background:#e9dcc6;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;border-radius:6px}
+.pic{position:absolute;left:0;top:0;transform-origin:0 0}
+.pic img{width:100%;height:100%;display:block;pointer-events:none}
+.maru,.hint,.batsu{position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+.maru{border:calc(4px*var(--k)) solid var(--red);box-shadow:0 0 0 calc(2px*var(--k)) #fffc,inset 0 0 0 calc(2px*var(--k)) #fffc;animation:pop .35s ease-out}
+.hint{background:#ffe56640;border:calc(3px*var(--k)) dashed #e09a00;box-shadow:0 0 0 calc(2px*var(--k)) #fff8;animation:pop .35s ease-out}
+.batsu{color:#4b6fb5;font-weight:bold;font-size:calc(30px*var(--k));line-height:1;text-shadow:0 0 calc(4px*var(--k)) #fff,0 0 calc(4px*var(--k)) #fff;animation:out .8s forwards}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
+@keyframes out{60%{opacity:1}to{opacity:0}}
+/* お話のまど */
+#modal{position:fixed;inset:0;background:#3b2a1f99;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#modal.on{display:flex}
+#box{background:var(--paper);border-radius:20px;padding:18px 18px 20px;width:100%;max-width:440px;max-height:94vh;overflow:auto;text-align:center}
+#box img{height:min(190px,30vh)}
+#box h2{margin:2px 0 6px;font-size:20px}
+#box p{white-space:pre-line;margin:6px 0 16px;text-align:left;background:#fff;border-radius:14px;padding:12px 16px}
+</style>
+</head>
+<body>
+<div id="home"></div>
+<div id="play">
+  <div id="top"><button id="back">もどる</button><b id="ttl"></b><button id="snd"></button></div>
+  <div id="stage"></div>
+  <div id="foot"><button id="zout" aria-label="小さく">－</button><button id="zin" aria-label="大きく">＋</button><div id="msg"></div><button id="hint">ヒント</button></div>
+</div>
+<div id="modal"><div id="box"></div></div>
+<script src="data.js?v=e0d6f7fe"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const URL_ = "https://lalalalasuke-jpg.github.io/kuma-sagashi/";
+// ===== 記録（このブラウザの中だけ） =====
+const KEY = "kuma-sagashi.v1";
+let REC = {done:{}, snd:true};
+try{ const v = JSON.parse(localStorage.getItem(KEY)); if(v && v.done) REC = {done:v.done, snd:v.snd!==false}; }catch(e){}
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(REC)); }catch(e){} };
+// ===== 音 =====
+const SE = {}; ["tap","heart","miss","clear","click"].forEach(n=>{ SE[n] = new Audio(`snd/${n}.mp3`); SE[n].preload = "auto"; });
+function se(n){ if(!REC.snd) return; try{ SE[n].currentTime = 0; SE[n].volume = .6; const p = SE[n].play(); if(p) p.catch(()=>{}); }catch(e){} }
+
+const goal = q => q.kind==="sagashi" ? "ららすけをさがそう" : `ちがうところが ${q.ans.length}つ`;
+const kindName = q => q.kind==="sagashi" ? "探し絵" : "間違い探し";
+function modal(html){ $("box").innerHTML = html; $("modal").classList.add("on"); $("box").scrollTop = 0; }
+const closeModal = () => $("modal").classList.remove("on");
+
+// ===== いちらん =====
+function home(){
+  P = null; $("play").classList.remove("on"); $("home").style.display = "";
+  const n = MONDAI.filter(q=>REC.done[q.id]).length;
+  $("home").innerHTML = `<div id="head"><img src="img/kuma_base.webp" alt="くま紳士ららすけ"><div><h1>くま紳士の<br>さがしもの</h1><div class="small">探し絵と間違い探し</div></div></div>
+    <div class="small" style="text-align:center">時間制限はないので、ごゆっくりどうぞ。<br>みつけた問題 <b>${n}</b> / ${MONDAI.length}</div>
+    <div id="list">${MONDAI.slice().reverse().map(q=>`<button class="q" data-id="${q.id}"><img src="img/${q.id}_s.webp" alt=""><b>${q.title}</b><span>${kindName(q)}</span>${REC.done[q.id]?"<i>クリア</i>":""}</button>`).join("")}</div>
+    <p class="small" style="text-align:center;margin-top:22px">新しい問題は、X（<a href="https://x.com/lalakurosoft" target="_blank" rel="noopener">@lalakurosoft</a>）で土曜のお昼に。<br>答えが出たあと、ここにも増えていきます。<br>絵は AI イラストです。</p>`;
+  document.querySelectorAll(".q").forEach(el=>el.onclick=()=>{ se("click"); start(MONDAI.find(q=>q.id===el.dataset.id)); });
+}
+
+// ===== 遊ぶ =====
+let P = null;   // {q, found:Set, hints:{番号:段階}, s,x,y: 大きさと位置（2枚の絵で同じ）, vw,vh: まどの大きさ, bw,bh: 等倍の絵の大きさ}
+function start(q){
+  P = {q, found:new Set(), hints:{}, s:1, x:0, y:0, over:false};
+  $("home").style.display = "none"; $("play").classList.add("on"); $("ttl").textContent = q.title;
+  $("stage").innerHTML = Array.from({length:q.n},(_,i)=>`<div class="view"><div class="pic"><img src="img/${q.id}_${i+1}.webp" alt="" draggable="false"><div class="marks"></div></div></div>`).join("");
+  document.querySelectorAll(".view").forEach(bindView);
+  layout(); say();
+  modal(`<img src="img/kuma_hitokuchi.webp" alt=""><h2>${q.title}</h2><p>${q.mae}</p><div class="small" style="margin-bottom:10px">${q.kind==="sagashi"?"見つけたら、タップ！":"2枚の絵で、ちがうところをタップ！ どちらの絵でもいいよ。"}<br>2本の指か「＋」で、大きくできるよ。</div><button class="main" id="go">さがす</button>`);
+  $("go").onclick = ()=>{ se("click"); closeModal(); };
+}
+function layout(){
+  if(!P) return;
+  const q = P.q, st = $("stage"), W = st.clientWidth-8, H = st.clientHeight, g = 6, asp = q.w/q.h;
+  const fit = (w,h) => Math.min(w, h*asp);
+  let vw = W, vh = H, tate = true;
+  if(q.n===2){ tate = fit(W,(H-g)/2) >= fit((W-g)/2,H); vw = tate ? W : (W-g)/2; vh = tate ? (H-g)/2 : H; }
+  st.className = tate ? "tate" : "";
+  P.vw = vw; P.vh = vh; P.bw = fit(vw,vh); P.bh = P.bw/asp;
+  document.querySelectorAll(".view").forEach(v=>{ v.style.width = vw+"px"; v.style.height = vh+"px"; const p = v.firstChild; p.style.width = P.bw+"px"; p.style.height = P.bh+"px"; });
+  place();
+}
+function place(){
+  const lim = (p, size, box) => size<=box ? (box-size)/2 : Math.min(0, Math.max(box-size, p));   // はみ出しすぎない
+  P.s = Math.min(8, Math.max(1, P.s)); P.x = lim(P.x, P.bw*P.s, P.vw); P.y = lim(P.y, P.bh*P.s, P.vh);
+  document.querySelectorAll(".pic").forEach(p=>{ p.style.transform = `translate(${P.x}px,${P.y}px) scale(${P.s})`; p.style.setProperty("--k", 1/P.s); });
+}
+function zoom(k, cx=P.vw/2, cy=P.vh/2){ const s = Math.min(8, Math.max(1, P.s*k)), r = s/P.s; P.x = cx-(cx-P.x)*r; P.y = cy-(cy-P.y)*r; P.s = s; place(); }
+function bindView(v){
+  const pt = new Map(); let moved = false, multi = false, sx = 0, sy = 0;
+  const pos = e => { const r = v.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; };
+  v.onpointerdown = e => { if(e.button) return; try{ v.setPointerCapture(e.pointerId); }catch(_){} if(!pt.size){ moved = multi = false; } const p = pos(e); pt.set(e.pointerId,p); if(pt.size===1){ sx = p.x; sy = p.y; } else multi = true; };
+  v.onpointermove = e => {
+    const o = pt.get(e.pointerId); if(!o || !P) return; const p = pos(e);
+    if(pt.size===1){
+      if(!moved && Math.hypot(p.x-sx,p.y-sy)<9) return;
+      moved = true; P.x += p.x-o.x; P.y += p.y-o.y; place();
+    }else if(pt.size===2){
+      const b = [...pt.entries()].find(([k])=>k!==e.pointerId)[1], d0 = Math.hypot(o.x-b.x,o.y-b.y)||1, d1 = Math.hypot(p.x-b.x,p.y-b.y);
+      P.x += (p.x-o.x)/2; P.y += (p.y-o.y)/2; zoom(d1/d0, (p.x+b.x)/2, (p.y+b.y)/2);
+    }
+    pt.set(e.pointerId,p);
+  };
+  const up = e => { if(!pt.has(e.pointerId)) return; const p = pos(e); pt.delete(e.pointerId); if(e.type==="pointerup" && !pt.size && !moved && !multi) tap(p); if(pt.size) moved = true; };
+  v.onpointerup = up; v.onpointercancel = up;
+  v.onwheel = e => { e.preventDefault(); const p = pos(e); zoom(Math.exp(-e.deltaY*.0015), p.x, p.y); };
+}
+const px = () => P.q.w/(P.bw*P.s);                                   // 画面の1px が、元の絵の何px か
+function tap(p){
+  if(!P || P.over) return;
+  const q = P.q, x = (p.x-P.x)*px(), y = (p.y-P.y)*px();
+  if(x<0||y<0||x>q.w||y>q.h) return;
+  const near = ([ax,ay,r],min) => Math.hypot(ax-x,ay-y) <= Math.max(r*1.1, min*px());      // 指でも押しやすいように、小さい所は広めに
+  let best = -1, bd = 1e9;
+  q.ans.forEach((a,i)=>{ const d = Math.hypot(a[0]-x,a[1]-y); if(near(a,20) && d<bd){ bd = d; best = i; } });
+  if(best>=0){ if(!P.found.has(best)) found(best); return; }
+  se("miss"); mark(`<div class="batsu" style="left:${x/q.w*100}%;top:${y/q.h*100}%">✕</div>`, 800);
+  say(q.nise.some(a=>near(a,0)) ? "おや、そっくりさんでしたな" : "");
+}
+function mark(html, ms){ document.querySelectorAll(".marks").forEach(m=>{ m.insertAdjacentHTML("beforeend", html); const el = m.lastElementChild; if(ms) setTimeout(()=>el.remove(), ms); }); }
+const ring = (cls,x,y,r) => `<div class="${cls}" style="left:${x/P.q.w*100}%;top:${y/P.q.h*100}%;width:${r*2/P.q.w*100}%;aspect-ratio:1"></div>`;
+function found(i){
+  const q = P.q, me = P; P.found.add(i); document.querySelectorAll(`.hint[data-i="${i}"]`).forEach(e=>e.remove());
+  mark(ring("maru", ...q.ans[i])); const all = P.found.size===q.ans.length; se(all ? "clear" : "heart"); say();
+  if(!all) return;
+  P.over = true; REC.done[q.id] = 1; save();
+  setTimeout(()=>{ if(P===me) finish(); }, 1500);
+}
+let sayT;
+function say(t){
+  clearTimeout(sayT); const q = P.q, base = q.kind==="sagashi" ? (P.found.size ? "見つけた！" : "ららすけは、どこ？") : `みつけた ${P.found.size} / ${q.ans.length}`;
+  $("msg").textContent = t || base; if(t) sayT = setTimeout(()=>{ if(P) say(); }, 2200);
+}
+// ヒント: 1回目は大きな丸、2回目は小さめ、3回目はほぼその場所。丸のまん中からは少しずらす
+function hint(){
+  if(!P || P.over) return; const q = P.q;
+  let i = q.ans.findIndex((_,k)=>!P.found.has(k) && P.hints[k] && P.hints[k].n<3);
+  if(i<0) i = q.ans.findIndex((_,k)=>!P.found.has(k) && !P.hints[k]);
+  if(i<0) return say("丸の中を、よーくごらんください");
+  const h = P.hints[i] || (P.hints[i] = {n:0, a:Math.random()*Math.PI*2}); h.n++;
+  const L = Math.max(q.w,q.h), [x,y,r] = q.ans[i], R = [L*.2, L*.11, r*1.3][h.n-1], off = Math.max(0, R-r)*.55;
+  document.querySelectorAll(`.hint[data-i="${i}"]`).forEach(e=>e.remove());
+  mark(ring("hint", x+Math.cos(h.a)*off, y+Math.sin(h.a)*off, R).replace("<div ", `<div data-i="${i}" `)); P.s = 1; place(); se("tap");
+  say(["この丸の、どこかですぞ","もう少し、しぼりましょう","ここですな"][h.n-1]);
+}
+function finish(){
+  const q = P.q, k = MONDAI.indexOf(q), next = MONDAI.slice().reverse().find(m=>!REC.done[m.id]);
+  const text = (q.kind==="sagashi" ? `「${q.title}」で、ららすけを見つけました！🔍` : `「${q.title}」の間違い探し、ぜんぶ見つけました！🔍`)+"\n#くま紳士のさがしもの\n";
+  modal(`<img src="img/kuma_arigatou.webp" alt=""><h2>${q.kind==="sagashi"?"見つけた！":"ぜんぶ見つけた！"}</h2><p>${q.ato}</p>
+    <div class="row">${next?`<button class="main" id="nx">つぎの問題</button>`:""}<button id="ls">いちらん</button><button id="see">絵を見る</button>
+    <a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent(text)}&amp;url=${encodeURIComponent(URL_)}">X で見せる</a></div>${next?"":`<div class="small" style="margin-top:12px">いまある問題は、これでぜんぶ。つぎの問題を、お楽しみに！</div>`}`);
+  if(next) $("nx").onclick = ()=>{ se("click"); start(next); };
+  $("ls").onclick = ()=>{ se("click"); closeModal(); home(); window.scrollTo(0,0); };
+  $("see").onclick = ()=>{ closeModal(); };
+}
+$("back").onclick = ()=>{ se("click"); home(); };
+$("zin").onclick = ()=>zoom(1.6); $("zout").onclick = ()=>zoom(1/1.6); $("hint").onclick = hint;
+const sndLabel = () => { $("snd").textContent = REC.snd ? "🔊" : "🔇"; $("snd").setAttribute("aria-label", REC.snd ? "音をけす" : "音をだす"); };
+$("snd").onclick = ()=>{ REC.snd = !REC.snd; save(); sndLabel(); se("click"); };
+addEventListener("resize", layout);
+sndLabel(); home();
+</script>
+</body>
+</html>
