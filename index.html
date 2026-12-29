@@ -43,10 +43,21 @@ button,.btn{font:inherit;color:inherit;border:0;border-radius:999px;background:#
 .maru{border:calc(4px*var(--k)) solid var(--red);box-shadow:0 0 0 calc(2px*var(--k)) #fffc,inset 0 0 0 calc(2px*var(--k)) #fffc;animation:pop .35s ease-out}
 .hint{background:#ffe56640;border:calc(3px*var(--k)) dashed #e09a00;box-shadow:0 0 0 calc(2px*var(--k)) #fff8;animation:pop .35s ease-out}
 .batsu{color:#4b6fb5;font-weight:bold;font-size:calc(30px*var(--k));line-height:1;text-shadow:0 0 calc(4px*var(--k)) #fff,0 0 calc(4px*var(--k)) #fff;animation:out .8s forwards}
+#who{flex:none;display:none;justify-content:center;gap:6px;padding:0 8px 6px}
+#who.on{display:flex}
+#who img,.kao img{width:44px;height:44px;border-radius:50%;background:#fff;border:2px solid #cdbba0}
+#who img.ok{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+#who img:not(.ok){filter:saturate(.35);opacity:.75}
+#box .kao{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;font-size:12px;line-height:1.3}
+#box .kao img{width:56px;height:56px;display:block;margin:0 auto 2px}
+.q.kagi img{filter:blur(7px) saturate(.5)}
+.q .jo{position:absolute;left:0;right:0;top:24%;font-size:30px;opacity:1;padding:0}
+.q em{position:absolute;top:8px;left:8px;background:#e7a93b;color:#fff;font-style:normal;font-weight:bold;font-size:12px;border-radius:999px;padding:2px 9px}
 .onpu{color:#d9822b}
 #fuki{position:absolute;left:10px;right:10px;bottom:calc(62px + env(safe-area-inset-bottom));margin:0 auto;max-width:440px;display:none;align-items:center;gap:10px;background:var(--paper);border:2px solid var(--main);border-radius:18px;padding:8px 14px 8px 10px;box-shadow:0 3px 10px #0004;pointer-events:none;z-index:3}
 #fuki.on{display:flex;animation:fu .2s ease-out}
 #fuki.ue{bottom:auto;top:calc(58px + env(safe-area-inset-top))}
+#who.on~#fuki.ue{top:calc(112px + env(safe-area-inset-top))}
 #fuki img{height:58px;flex:none}
 #fuki span{white-space:pre-line;font-size:14px;line-height:1.55}
 @keyframes fu{from{opacity:0;transform:translateY(6px)}}
@@ -65,6 +76,7 @@ button,.btn{font:inherit;color:inherit;border:0;border-radius:999px;background:#
 <div id="home"></div>
 <div id="play">
   <div id="top"><button id="back">もどる</button><b id="ttl"></b><button id="snd"></button></div>
+  <div id="who"></div>
   <div id="stage"></div>
   <div id="fuki" role="status"><img src="img/kuma_base.webp" alt="くま紳士"><span></span></div>
   <div id="foot"><button id="zout" aria-label="小さく">－</button><button id="zin" aria-label="大きく">＋</button><div id="msg"></div><button id="hint">ヒント</button></div>
@@ -84,7 +96,9 @@ const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(REC)); }catch
 const SE = {}; ["tap","heart","miss","clear","click"].forEach(n=>{ SE[n] = new Audio(`snd/${n}.mp3`); SE[n].preload = "auto"; });
 function se(n){ if(!REC.snd) return; try{ SE[n].currentTime = 0; SE[n].volume = .6; const p = SE[n].play(); if(p) p.catch(()=>{}); }catch(e){} }
 
-const goal = q => q.kind==="sagashi" ? "ららすけをさがそう" : `ちがうところが ${q.ans.length}つ`;
+// ゲームだけの問題（gentei）は、ほかの問題を4つとくと開く。いちど開いたら、ずっと開いたまま
+const NEED = 4, solved = () => MONDAI.filter(q=>!q.gentei && REC.done[q.id]).length;
+const locked = q => !!q.gentei && !REC.done[q.id] && solved()<NEED;
 const kindName = q => q.kind==="sagashi" ? "探し絵" : "間違い探し";
 function modal(html){ $("box").innerHTML = html; $("modal").classList.add("on"); $("box").scrollTop = 0; }
 const closeModal = () => $("modal").classList.remove("on");
@@ -95,10 +109,12 @@ function home(){
   const n = MONDAI.filter(q=>REC.done[q.id]).length;
   $("home").innerHTML = `<div id="head"><img src="img/kuma_base.webp" alt="くま紳士ららすけ"><div><h1>くま紳士の<br>さがしもの</h1><div class="small">探し絵と間違い探し</div></div></div>
     <div class="small" style="text-align:center">時間制限はないので、ごゆっくりどうぞ。<br>みつけた問題 <b>${n}</b> / ${MONDAI.length}</div>
-    <div id="list">${MONDAI.slice().reverse().map(q=>`<button class="q" data-id="${q.id}"><img src="img/${q.id}_s.webp" alt=""><b>${q.title}</b><span>${kindName(q)}</span>${REC.done[q.id]?"<i>クリア</i>":""}</button>`).join("")}</div>
+    <div id="list">${MONDAI.slice().reverse().map(q=>`<button class="q${locked(q)?" kagi":""}" data-id="${q.id}"><img src="img/${q.id}_s.webp" alt=""><b>${locked(q)?"？？？":q.title}</b><span>${locked(q)?`あと${NEED-solved()}問とくと、ひらきます`:kindName(q)}</span>${locked(q)?`<span class="jo">🔒</span>`:""}${q.gentei?"<em>ゲームだけ</em>":""}${REC.done[q.id]?"<i>クリア</i>":""}</button>`).join("")}</div>
     <p class="small" style="text-align:center;margin-top:22px">新しい問題は、X（<a href="https://x.com/lalakurosoft" target="_blank" rel="noopener">@lalakurosoft</a>）で土曜のお昼に。<br>答えが出たあと、ここにも増えていきます。<br>絵は AI イラストです。</p>`;
-  document.querySelectorAll(".q").forEach(el=>el.onclick=()=>{ se("click"); start(MONDAI.find(q=>q.id===el.dataset.id)); });
+  document.querySelectorAll(".q").forEach(el=>el.onclick=()=>{ const q = MONDAI.find(q=>q.id===el.dataset.id); if(locked(q)) return kagi(); se("click"); start(q); });
 }
+
+function kagi(){ se("miss"); modal(`<img src="img/kuma_hitokuchi.webp" alt=""><h2>🔒 ゲームだけの問題</h2><p>こちらは、ごほうびの問題でございます。\nほかの問題を、あと${NEED-solved()}問とくと、ひらきますぞ。</p><button class="main" id="ok">わかった</button>`); $("ok").onclick = ()=>{ se("click"); closeModal(); }; }
 
 // ===== 遊ぶ =====
 let P = null;   // {q, found:Set, hints:{番号:段階}, s,x,y: 大きさと位置（2枚の絵で同じ）, vw,vh: まどの大きさ, bw,bh: 等倍の絵の大きさ}
@@ -106,9 +122,9 @@ function start(q){
   P = {q, found:new Set(), hints:{}, s:1, x:0, y:0, over:false};
   $("home").style.display = "none"; $("play").classList.add("on"); $("ttl").textContent = q.title;
   $("stage").innerHTML = Array.from({length:q.n},(_,i)=>`<div class="view"><div class="pic"><img src="img/${q.id}_${i+1}.webp" alt="" draggable="false"><div class="marks"></div></div></div>`).join("");
-  document.querySelectorAll(".view").forEach(bindView);
+  document.querySelectorAll(".view").forEach(bindView); $("who").className = q.who ? "on" : ""; $("who").innerHTML = q.who ? q.who.map((n,i)=>`<img src="img/who_${i}.webp" alt="${n}">`).join("") : "";
   layout(); say();
-  modal(`<img src="img/kuma_hitokuchi.webp" alt=""><h2>${q.title}</h2><p>${q.mae}</p><div class="small" style="margin-bottom:10px">${q.kind==="sagashi"?"見つけたら、タップ！":"2枚の絵で、ちがうところをタップ！ どちらの絵でもいいよ。"}<br>2本の指か「＋」で、大きくできるよ。</div><button class="main" id="go">さがす</button>`);
+  modal(`<img src="img/kuma_hitokuchi.webp" alt=""><h2>${q.title}</h2><p>${q.mae}</p>${q.who?`<div class="kao">${q.who.map((n,i)=>`<div><img src="img/who_${i}.webp" alt="">${n}</div>`).join("")}</div>`:""}<div class="small" style="margin-bottom:10px">${q.who?`${q.who.length}人を見つけて、タップ！`:q.kind==="sagashi"?"見つけたら、タップ！":"2枚の絵で、ちがうところをタップ！ どちらの絵でもいいよ。"}<br>2本の指か「＋」で、大きくできるよ。</div><button class="main" id="go">さがす</button>`);
   $("go").onclick = ()=>{ se("click"); closeModal(); };
 }
 function layout(){
@@ -156,7 +172,7 @@ function tap(p, sy){
   let best = -1, bd = 1e9;
   q.ans.forEach((a,i)=>{ const d = Math.hypot(a[0]-x,a[1]-y); if(near(a,20) && d<bd){ bd = d; best = i; } });
   fuki();
-  if(best>=0){ if(!P.found.has(best)) found(best); return; }
+  if(best>=0){ if(!P.found.has(best)) found(best, sy); return; }
   // そっくりさんと、寄り道のひとこと。いちばん近いものを選ぶ
   const yo = [...q.nise.map(a=>[a,1]), ...q.yori.map(a=>[a,0])].filter(([a])=>near(a,16)).sort(([a],[b])=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];
   if(yo) fuki(yo[0][3], sy);
@@ -174,16 +190,16 @@ function fuki(t, y){
 }
 function mark(html, ms){ document.querySelectorAll(".marks").forEach(m=>{ m.insertAdjacentHTML("beforeend", html); const el = m.lastElementChild; if(ms) setTimeout(()=>el.remove(), ms); }); }
 const ring = (cls,x,y,r) => `<div class="${cls}" style="left:${x/P.q.w*100}%;top:${y/P.q.h*100}%;width:${r*2/P.q.w*100}%;aspect-ratio:1"></div>`;
-function found(i){
+function found(i, sy){
   const q = P.q, me = P; P.found.add(i); document.querySelectorAll(`.hint[data-i="${i}"]`).forEach(e=>e.remove());
-  mark(ring("maru", ...q.ans[i])); const all = P.found.size===q.ans.length; se(all ? "clear" : "heart"); say();
+  mark(ring("maru", ...q.ans[i])); if(q.who) $("who").children[i].className = "ok"; if(q.ans[i][3]) fuki(q.ans[i][3], sy); const all = P.found.size===q.ans.length; se(all ? "clear" : "heart"); say();
   if(!all) return;
-  P.over = true; REC.done[q.id] = 1; save();
-  setTimeout(()=>{ if(P===me) finish(); }, 1500);
+  P.over = true; const mae = solved(); REC.done[q.id] = 1; save(); P.hiraita = mae<NEED && solved()>=NEED && MONDAI.some(m=>m.gentei);
+  setTimeout(()=>{ if(P===me) finish(); }, q.who ? 3800 : 1500);
 }
 let sayT;
 function say(t){
-  clearTimeout(sayT); const q = P.q, base = q.kind==="sagashi" ? (P.found.size ? "見つけた！" : "ららすけは、どこ？") : `みつけた ${P.found.size} / ${q.ans.length}`;
+  clearTimeout(sayT); const q = P.q, base = q.kind==="sagashi" && !q.who ? (P.found.size ? "見つけた！" : "ららすけは、どこ？") : `みつけた ${P.found.size} / ${q.ans.length}`;
   $("msg").textContent = t || base; if(t) sayT = setTimeout(()=>{ if(P) say(); }, 2200);
 }
 // ヒント: 1回目は大きな丸、2回目は小さめ、3回目はほぼその場所。丸のまん中からは少しずらす
@@ -199,9 +215,9 @@ function hint(){
   say(["この丸の、どこかですぞ","もう少し、しぼりましょう","ここですな"][h.n-1]);
 }
 function finish(){
-  const q = P.q, k = MONDAI.indexOf(q), next = MONDAI.slice().reverse().find(m=>!REC.done[m.id]);
-  const text = (q.kind==="sagashi" ? `「${q.title}」で、ららすけを見つけました！🔍` : `「${q.title}」の間違い探し、ぜんぶ見つけました！🔍`)+"\n#くま紳士のさがしもの\n";
-  modal(`<img src="img/kuma_arigatou.webp" alt=""><h2>${q.kind==="sagashi"?"見つけた！":"ぜんぶ見つけた！"}</h2><p>${q.ato}</p>
+  const q = P.q, k = MONDAI.indexOf(q), next = MONDAI.slice().reverse().find(m=>!REC.done[m.id] && !locked(m));
+  const text = (q.who ? `「${q.title}」で、${q.who.length}人みんな見つけました！🔍` : q.kind==="sagashi" ? `「${q.title}」で、ららすけを見つけました！🔍` : `「${q.title}」の間違い探し、ぜんぶ見つけました！🔍`)+"\n#くま紳士のさがしもの\n";
+  fuki(); modal(`<img src="img/kuma_arigatou.webp" alt=""><h2>${q.who?"みんな見つけた！":q.kind==="sagashi"?"見つけた！":"ぜんぶ見つけた！"}</h2><p>${q.ato}</p>${P.hiraita?`<div style="margin:-6px 0 14px"><b>🔓 ゲームだけの問題が、ひらきました！</b></div>`:""}
     <div class="row">${next?`<button class="main" id="nx">つぎの問題</button>`:""}<button id="ls">いちらん</button><button id="see">絵を見る</button>
     <a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent(text)}&amp;url=${encodeURIComponent(URL_)}">X で見せる</a></div>${next?"":`<div class="small" style="margin-top:12px">いまある問題は、これでぜんぶ。つぎの問題を、お楽しみに！</div>`}`);
   if(next) $("nx").onclick = ()=>{ se("click"); start(next); };
