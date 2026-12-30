@@ -65,6 +65,23 @@ const MONDAI = [
   ],
   "mae": "ガチャガチャのお店に、まいりました。\nこれだけならんでいると、つい長居してしまいますな。\n\n……さて、わたくしは、どこにいるでしょう？",
   "ato": "見つかってしまいましたな。\n\n1回だけ、と決めていたのですが……\nいま手に持っているのは、3つめでございます。",
+  "en": {
+   "title": "The Capsule Toy Shop",
+   "nise": [
+    "A fellow hat lover! We should get along splendidly.\nWrong bear, however.",
+    "Deep in discussion with a friend\nover which one to try, it seems.",
+    "The resemblance from behind is striking…\nbut I would be wearing a hat.",
+    "Quite absorbed in that capsule.\nI do understand. But, alas, wrong bear."
+   ],
+   "yori": [
+    "Penguin has been choosing a machine\nfor ten minutes now.",
+    "Ah, Fox has just turned the handle.\n…This is the very best moment.",
+    "Tanuki has brought a bag along.\nSomeone means to play a great many.",
+    "Oh? Somebody has dropped something.\nLet us hand it to the shopkeeper."
+   ],
+   "mae": "I have come to the capsule toy shop.\nWith so many machines in a row, one does tend to linger.\n\n…Now then, where might I be?",
+   "ato": "Ah. You have found me.\n\nI had promised myself just one turn…\nThe capsule in my hand is my third."
+  },
   "w": 2400,
   "h": 1792,
   "n": 1
@@ -128,6 +145,22 @@ const MONDAI = [
   ],
   "mae": "クリスマスマーケットの、にぎやかな夜でございます。\n\n本日は、わたくしのそっくりさんも、\nいらしているようですぞ。",
   "ato": "お見事！\n\nおとなりの帽子の方とは、このあと\n「よいお帽子ですな」と、すっかり意気投合いたしました。",
+  "en": {
+   "title": "The Christmas Market",
+   "nise": [
+    "A very fine hat!\n…Oh, but there is no monocle.",
+    "We have matching monocles, I see.\nBut tonight I am wearing my usual hat.",
+    "A woolly hat does look warm.\nI shall bear it in mind for next winter."
+   ],
+   "yori": [
+    "What a magnificent tree.\nI looked up for so long that my neck…",
+    "Beautifully browned, and surely delicious.\n…No, no. I was only looking.",
+    "Careful, Cat, that is piping hot.\n…Do remember to blow on it.",
+    "Sheep has no need of a coat.\nI am rather envious."
+   ],
+   "mae": "A lively evening at the Christmas market.\n\nI am told that a few of my lookalikes\nare here tonight as well.",
+   "ato": "Splendidly done!\n\nThe bear in the hat next to me and I\nadmired each other's hats, and became fast friends."
+  },
   "w": 2400,
   "h": 1792,
   "n": 1
@@ -198,6 +231,18 @@ const MONDAI = [
   ],
   "mae": "わたくしの部屋へ、ようこそ。\nまずは、紅茶を一杯。\n\n……おや？\nカップを置いたら、どこかが変わったような。",
   "ato": "5つぜんぶ、お見事ですな！\n\nどんぐりは、りすさんのお昼ごはんに\nなったのかもしれませんな。",
+  "en": {
+   "title": "Lalasuke's Room",
+   "yori": [
+    "I assure you, I am exactly the same.",
+    "Tea really must be piping hot.\n…Though it does fog up my monocle.",
+    "Two biscuits a day. That is my rule.\n…Today, I am on my third.",
+    "We shall shortly be arriving at Carpet Station.",
+    "At night, a light comes on in the window.\n…I wonder whether somebody lives there."
+   ],
+   "mae": "Welcome to my room.\nFirst of all, a cup of tea.\n\n…Oh?\nI put down my cup, and something seems to have changed.",
+   "ato": "All five! Splendidly done.\n\nAs for the acorn, perhaps it became\na squirrel's lunch."
+  },
   "w": 2336,
   "h": 1752,
   "n": 2
@@ -331,6 +376,43 @@ const MONDAI = [
    "ふくろうさん"
   ],
   "gentei": 1,
+  "en": {
+   "title": "Where Is Everyone?",
+   "who": [
+    "Lalasuke",
+    "Sister",
+    "Bunny",
+    "Tanuki",
+    "Goat",
+    "Owl"
+   ],
+   "ans": [
+    "Ah. You have found me.\nA gentleman keeps his composure, even on a carousel.",
+    "My sister is in the crêpe queue.\n…Surely she is ordering one for me, too.",
+    "Bunny is taking a break on the Ferris wheel.\nThe card shop is closed today.",
+    "Tanuki, that is far too much spinning.\n…Do not blame me if you get dizzy.",
+    "Goat is busily taking notes.\n…Studying, even at an amusement park.",
+    "Owl is resting on a bench.\n…Not asleep, I trust?"
+   ],
+   "nise": [
+    "A very fine hat!\n…But that is not me.",
+    "What a lovely ribbon.\nMy sister, however, is a bear.",
+    "Those round glasses are most becoming.\nBut Goat would have horns.",
+    "That is the rider behind me.\n…Wrong bear, I'm afraid.",
+    "Sound asleep here, too.\nOwl would be wearing glasses.",
+    "The resemblance from behind is striking…\nbut I am on the carousel just now."
+   ],
+   "yori": [
+    "This teacup is free.\n…No, thank you. The only cups I need are for tea.",
+    "Buy a balloon, and you will keep\nglancing at the sky all the way home.",
+    "Shall I take the next roller coaster…?\nNo, watching is quite enough for me.",
+    "There is something up in that tree…\nEven I cannot say what it is.",
+    "Popcorn: salted or caramel?\n…Both. Both is best.",
+    "Giraffe and Mouse.\nHolding hands takes some effort."
+   ],
+   "mae": "We have all come to the amusement park.\nWe were to meet at the fountain at three o'clock…\n\n…Oh. There is nobody here.",
+   "ato": "Everyone has been found!\n\nThey had all quite forgotten the time.\n…Myself included."
+  },
   "w": 2304,
   "h": 1728,
   "n": 1
@@ -439,6 +521,20 @@ const MONDAI = [
   "mae": "お出かけ前の、玄関でございます。\n\nわたくしの帽子が、見あたりません。\nあちこちさがすうちに、お部屋のようすも、\n10か所ほど、変わってしまいましたな。",
   "ato": "10こぜんぶ、お見事ですな！\n\nしかし、帽子だけは、どこにも……\n\n妹「……お兄ちゃん。頭」\n\n……頭の上に、ございました。",
   "gentei": 1,
+  "en": {
+   "title": "My Hat Is Missing",
+   "yori": [
+    "…Is there something there?\nI am looking for my hat at present. Later, perhaps.",
+    "My sister seems to have something to say.\n…I wonder what.",
+    "In the basket… only a blanket.\nNo hat here.",
+    "I have searched the suitcase, too.\n…Out came a single sock.",
+    "Little wooden bird,\nhave you seen my hat, by any chance?",
+    "Even with the light on, I cannot find it.",
+    "This wreath is round, too.\n…But no, it is not for wearing."
+   ],
+   "mae": "We are in the hallway, about to go out.\n\nMy hat is nowhere to be seen.\nI have searched high and low, and in the process\nabout ten things in the room have changed.",
+   "ato": "All ten! Splendidly done.\n\nBut as for my hat, it is nowhere…\n\nSister: \"…Brother. Your head.\"\n\n…It was on my head."
+  },
   "w": 1146,
   "h": 1728,
   "n": 2

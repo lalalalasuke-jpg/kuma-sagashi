@@ -21,6 +21,11 @@ button,.btn{font:inherit;color:inherit;border:0;border-radius:999px;background:#
 .main{background:var(--main);color:#fff;font-weight:bold}
 .small{font-size:13px;opacity:.85}
 .row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+#lang{display:flex;justify-content:flex-end;gap:4px;margin-bottom:6px}
+#lang button{padding:4px 12px;font-size:12px}
+#lang button.on{background:var(--ink);color:#fff}
+body.en{font-family:"Trebuchet MS","Segoe UI","Hiragino Maru Gothic ProN",sans-serif;line-height:1.55}
+body.en #head h1{font-size:20px;white-space:nowrap}
 /* いちらん */
 #home{max-width:760px;margin:0 auto;padding:18px 14px 40px}
 #head{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px}
@@ -73,7 +78,7 @@ button,.btn{font:inherit;color:inherit;border:0;border-radius:999px;background:#
 #modal{position:fixed;inset:0;background:#3b2a1f99;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
 #modal.on{display:flex}
 #box{background:var(--paper);border-radius:20px;padding:18px 18px 20px;width:100%;max-width:440px;max-height:94vh;overflow:auto;text-align:center}
-#box img{height:min(190px,30vh)}
+#box img{height:min(190px,22vh)}
 #box h2{margin:2px 0 6px;font-size:20px}
 #box p{white-space:pre-line;margin:6px 0 16px;text-align:left;background:#fff;border-radius:14px;padding:12px 16px}
 </style>
@@ -88,10 +93,27 @@ button,.btn{font:inherit;color:inherit;border:0;border-radius:999px;background:#
   <div id="foot"><button id="zout" aria-label="小さく">－</button><button id="zin" aria-label="大きく">＋</button><div id="msg"></div><button id="hint">ヒント</button></div>
 </div>
 <div id="modal"><div id="box"></div></div>
-<script src="data.js?v=c427a08b"></script>
+<script src="data.js?v=7f93e71a"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
+// ===== ことば（日本語／英語）。はじめは、ブラウザの言葉にあわせる。L("日本語","English") で、いまの言葉のほうを返す =====
+const LKEY = "kuma-sagashi.lang.v1";
+let LANG = (()=>{
+  const q = new URLSearchParams(location.search).get("lang"); if(q==="ja" || q==="en") return q;
+  try{ const v = localStorage.getItem(LKEY); if(v==="ja" || v==="en") return v; }catch(e){}
+  return /^ja/i.test(navigator.language||"ja") ? "ja" : "en";
+})();
+const L = (ja,en) => LANG==="en" ? en : ja;
+const T = (q,k) => LANG==="en" && q.en && q.en[k] || q[k];                       // 問題の文（title, mae, ato, who）
+const TS = (q,k,i) => LANG==="en" && q.en && q.en[k] && q.en[k][i] || q[k][i][3]; // セリフ（ans, nise, yori の i 番め）
+function setLang(v){
+  LANG = v; document.documentElement.lang = v; document.body.classList.toggle("en", v==="en");
+  document.title = L("くま紳士のさがしもの — 探し絵と間違い探し","The Gentleman Bear's Lost & Found");
+  $("back").textContent = L("もどる","Back"); $("hint").textContent = L("ヒント","Hint");
+  $("zout").setAttribute("aria-label", L("小さく","Zoom out")); $("zin").setAttribute("aria-label", L("大きく","Zoom in"));
+  document.querySelector("#fuki img").alt = L("くま紳士","Gentleman bear"); sndLabel();
+}
 const URL_ = "https://lalalalasuke-jpg.github.io/kuma-sagashi/";
 // ===== 記録（このブラウザの中だけ） =====
 const KEY = "kuma-sagashi.v1";
@@ -105,32 +127,36 @@ function se(n){ if(!REC.snd) return; try{ SE[n].currentTime = 0; SE[n].volume = 
 // ゲームだけの問題（gentei）は、ほかの問題を3つとくと開く（12/30 はじめに入る問題が3つなので4→3）。いちど開いたら、ずっと開いたまま
 const NEED = 3, solved = () => MONDAI.filter(q=>!q.gentei && REC.done[q.id]).length;
 const locked = q => !!q.gentei && !REC.done[q.id] && solved()<NEED;
-const kindName = q => q.kind==="sagashi" ? "探し絵" : "間違い探し";
+const kindName = q => q.kind==="sagashi" ? L("探し絵","Hidden picture") : L("間違い探し","Spot the difference");
+const ato_ = () => { const n = NEED-solved(); return L(`あと${n}問とくと、ひらきます`, `Solve ${n} more to open`); };
 function modal(html){ $("box").innerHTML = html; $("modal").classList.add("on"); $("box").scrollTop = 0; }
 const closeModal = () => $("modal").classList.remove("on");
 
 // ===== いちらん =====
+const XL = `<a href="https://x.com/lalakurosoft" target="_blank" rel="noopener">@lalakurosoft</a>`;
 function home(){
   fuki(); P = null; $("play").classList.remove("on"); $("home").style.display = "";
   const n = MONDAI.filter(q=>REC.done[q.id]).length;
-  $("home").innerHTML = `<div id="head"><img src="img/kuma_base.webp" alt="くま紳士ららすけ"><div><h1>くま紳士の<br>さがしもの</h1><div class="small">探し絵と間違い探し</div></div></div>
-    <div class="small" style="text-align:center">時間制限はないので、ごゆっくりどうぞ。<br>みつけた問題 <b>${n}</b> / ${MONDAI.length}</div>
-    <div id="list">${MONDAI.slice().reverse().map(q=>`<button class="q${locked(q)?" kagi":""}" data-id="${q.id}"><img src="img/${q.id}_s.webp" alt=""><b>${locked(q)?"？？？":q.title}</b><span>${locked(q)?`あと${NEED-solved()}問とくと、ひらきます`:kindName(q)}</span>${locked(q)?`<span class="jo">🔒</span>`:""}${q.gentei?"<em>ゲームだけ</em>":""}${REC.done[q.id]?"<i>クリア</i>":""}</button>`).join("")}</div>
-    <p class="small" style="text-align:center;margin-top:22px">新しい問題は、X（<a href="https://x.com/lalakurosoft" target="_blank" rel="noopener">@lalakurosoft</a>）で土曜のお昼に。<br>ここにも、月に1回くらい、まとめて増えていきます。<br>絵は AI イラストです。</p>`;
+  $("home").innerHTML = `<div id="lang"><button data-l="ja" class="${L("on","")}">日本語</button><button data-l="en" class="${L("","on")}">English</button></div>
+    <div id="head"><img src="img/kuma_base.webp" alt="${L("くま紳士ららすけ","Lalasuke, the gentleman bear")}"><div><h1>${L("くま紳士の<br>さがしもの","The Gentleman Bear's<br>Lost &amp; Found")}</h1><div class="small">${L("探し絵と間違い探し","Hidden pictures &amp; spot the difference")}</div></div></div>
+    <div class="small" style="text-align:center">${L("時間制限はないので、ごゆっくりどうぞ。<br>みつけた問題","No time limit. Please take your time.<br>Solved")} <b>${n}</b> / ${MONDAI.length}</div>
+    <div id="list">${MONDAI.slice().reverse().map(q=>`<button class="q${locked(q)?" kagi":""}" data-id="${q.id}"><img src="img/${q.id}_s.webp" alt=""><b>${locked(q)?L("？？？","???"):T(q,"title")}</b><span>${locked(q)?ato_():kindName(q)}</span>${locked(q)?`<span class="jo">🔒</span>`:""}${q.gentei?`<em>${L("ゲームだけ","Bonus")}</em>`:""}${REC.done[q.id]?`<i>${L("クリア","Done")}</i>`:""}</button>`).join("")}</div>
+    <p class="small" style="text-align:center;margin-top:22px">${L(`新しい問題は、X（${XL}）で土曜のお昼に。<br>ここにも、月に1回くらい、まとめて増えていきます。<br>絵は AI イラストです。`,`New puzzles are added about once a month.<br>Follow us on X: ${XL}<br>The pictures are AI-generated.`)}</p>`;
+  document.querySelectorAll("#lang button").forEach(el=>el.onclick=()=>{ se("click"); setLang(el.dataset.l); try{ localStorage.setItem(LKEY, LANG); }catch(e){} home(); });
   document.querySelectorAll(".q").forEach(el=>el.onclick=()=>{ const q = MONDAI.find(q=>q.id===el.dataset.id); if(locked(q)) return kagi(); se("click"); start(q); });
 }
 
-function kagi(){ se("miss"); modal(`<img src="img/kuma_hitokuchi.webp" alt=""><h2>🔒 ゲームだけの問題</h2><p>こちらは、ごほうびの問題でございます。\nほかの問題を、あと${NEED-solved()}問とくと、ひらきますぞ。</p><button class="main" id="ok">わかった</button>`); $("ok").onclick = ()=>{ se("click"); closeModal(); }; }
+function kagi(){ se("miss"); modal(`<img src="img/kuma_hitokuchi.webp" alt=""><h2>🔒 ${L("ゲームだけの問題","Bonus puzzle")}</h2><p>${L(`こちらは、ごほうびの問題でございます。\nほかの問題を、あと${NEED-solved()}問とくと、ひらきますぞ。`,`This one is a little reward.\nSolve ${NEED-solved()} more of the other puzzles, and it shall open.`)}</p><button class="main" id="ok">${L("わかった","OK")}</button>`); $("ok").onclick = ()=>{ se("click"); closeModal(); }; }
 
 // ===== 遊ぶ =====
 let P = null;   // {q, found:Set, hints:{番号:段階}, s,x,y: 大きさと位置（2枚の絵で同じ）, vw,vh: まどの大きさ, bw,bh: 等倍の絵の大きさ}
 function start(q){
   P = {q, found:new Set(), hints:{}, s:1, x:0, y:0, over:false};
-  $("home").style.display = "none"; $("play").classList.add("on"); $("ttl").textContent = q.title;
+  $("home").style.display = "none"; $("play").classList.add("on"); $("ttl").textContent = T(q,"title");
   $("stage").innerHTML = Array.from({length:q.n},(_,i)=>`<div class="view"><div class="pic"><img src="img/${q.id}_${i+1}.webp" alt="" draggable="false"><div class="marks"></div></div></div>`).join("");
-  document.querySelectorAll(".view").forEach(bindView); $("who").className = q.who ? "on" : ""; $("who").innerHTML = q.who ? q.who.map((n,i)=>`<img src="img/who_${i}.webp" alt="${n}">`).join("") : "";
+  document.querySelectorAll(".view").forEach(bindView); $("who").className = q.who ? "on" : ""; $("who").innerHTML = q.who ? T(q,"who").map((n,i)=>`<img src="img/who_${i}.webp" alt="${n}">`).join("") : "";
   layout(); say();
-  modal(`<img src="img/kuma_hitokuchi.webp" alt=""><h2>${q.title}</h2><p>${q.mae}</p>${q.who?`<div class="kao">${q.who.map((n,i)=>`<div><img src="img/who_${i}.webp" alt="">${n}</div>`).join("")}</div>`:""}<div class="small" style="margin-bottom:10px">${q.who?`${q.who.length}人を見つけて、タップ！`:q.kind==="sagashi"?"見つけたら、タップ！":"2枚の絵で、ちがうところをタップ！ どちらの絵でもいいよ。"}<br>2本の指か「＋」で、大きくできるよ。</div><button class="main" id="go">さがす</button>`);
+  modal(`<img src="img/kuma_hitokuchi.webp" alt=""><h2>${T(q,"title")}</h2><p>${T(q,"mae")}</p>${q.who?`<div class="kao">${T(q,"who").map((n,i)=>`<div><img src="img/who_${i}.webp" alt="">${n}</div>`).join("")}</div>`:""}<div class="small" style="margin-bottom:10px">${q.who?L(`${q.who.length}人を見つけて、タップ！`,`Find all ${q.who.length} friends and tap them!`):q.kind==="sagashi"?L("見つけたら、タップ！","Find Lalasuke and tap him!"):L("2枚の絵で、ちがうところをタップ！ どちらの絵でもいいよ。","Tap what's different between the two pictures. Either one is fine!")}<br>${L("2本の指か「＋」で、大きくできるよ。","Pinch or press ＋ to zoom in.")}</div><button class="main" id="go">${L("さがす","Start")}</button>`);
   $("go").onclick = ()=>{ se("click"); closeModal(); };
 }
 function layout(){
@@ -180,8 +206,8 @@ function tap(p, sy){
   fuki();
   if(best>=0){ if(!P.found.has(best)) found(best, sy); return; }
   // そっくりさんと、寄り道のひとこと。いちばん近いものを選ぶ
-  const yo = [...q.nise.map(a=>[a,1]), ...q.yori.map(a=>[a,0])].filter(([a])=>near(a,16)).sort(([a],[b])=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];
-  if(yo) fuki(yo[0][3], sy);
+  const yo = [...q.nise.map((a,i)=>[a,1,TS(q,"nise",i)]), ...q.yori.map((a,i)=>[a,0,TS(q,"yori",i)])].filter(([a])=>near(a,16)).sort(([a],[b])=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];
+  if(yo) fuki(yo[2], sy);
   if(yo && !yo[1]){ se("tap"); mark(`<div class="batsu onpu" style="left:${x/q.w*100}%;top:${y/q.h*100}%">♪</div>`, 800); return; }
   se("miss"); mark(`<div class="batsu" style="left:${x/q.w*100}%;top:${y/q.h*100}%">✕</div>`, 800);
   say();
@@ -192,20 +218,20 @@ function fuki(t, y){
   clearTimeout(fukiT); const f = $("fuki"); f.classList.remove("on"); if(!t) return;
   f.lastElementChild.textContent = t;
   f.classList.toggle("ue", y > innerHeight/2); void f.offsetWidth; f.classList.add("on");
-  fukiT = setTimeout(()=>f.classList.remove("on"), 2000+t.length*90);
+  fukiT = setTimeout(()=>f.classList.remove("on"), 2000+t.length*L(90,50));
 }
 function mark(html, ms){ document.querySelectorAll(".marks").forEach(m=>{ m.insertAdjacentHTML("beforeend", html); const el = m.lastElementChild; if(ms) setTimeout(()=>el.remove(), ms); }); }
 const ring = (cls,x,y,r) => `<div class="${cls}" style="left:${x/P.q.w*100}%;top:${y/P.q.h*100}%;width:${r*2/P.q.w*100}%;aspect-ratio:1"></div>`;
 function found(i, sy){
   const q = P.q, me = P; P.found.add(i); document.querySelectorAll(`.hint[data-i="${i}"]`).forEach(e=>e.remove());
-  mark(ring("maru", ...q.ans[i])); if(q.who) $("who").children[i].className = "ok"; if(q.ans[i][3]) fuki(q.ans[i][3], sy); const all = P.found.size===q.ans.length; se(all ? "clear" : "heart"); say();
+  mark(ring("maru", ...q.ans[i])); if(q.who) $("who").children[i].className = "ok"; if(q.ans[i][3]) fuki(TS(q,"ans",i), sy); const all = P.found.size===q.ans.length; se(all ? "clear" : "heart"); say();
   if(!all) return;
   P.over = true; const mae = solved(); REC.done[q.id] = 1; save(); P.hiraita = mae<NEED && solved()>=NEED && MONDAI.some(m=>m.gentei);
   setTimeout(()=>{ if(P===me) finish(); }, q.who ? 3800 : 1500);
 }
 let sayT;
 function say(t){
-  clearTimeout(sayT); const q = P.q, base = q.kind==="sagashi" && !q.who ? (P.found.size ? "見つけた！" : "ららすけは、どこ？") : `みつけた ${P.found.size} / ${q.ans.length}`;
+  clearTimeout(sayT); const q = P.q, base = q.kind==="sagashi" && !q.who ? (P.found.size ? L("見つけた！","Found!") : L("ららすけは、どこ？","Where is Lalasuke?")) : `${L("みつけた","Found")} ${P.found.size} / ${q.ans.length}`;
   $("msg").textContent = t || base; if(t) sayT = setTimeout(()=>{ if(P) say(); }, 2200);
 }
 // ヒント: 1回目は大きな丸、2回目は小さめ、3回目はほぼその場所。丸のまん中からは少しずらす
@@ -213,29 +239,30 @@ function hint(){
   if(!P || P.over) return; const q = P.q;
   let i = q.ans.findIndex((_,k)=>!P.found.has(k) && P.hints[k] && P.hints[k].n<3);
   if(i<0) i = q.ans.findIndex((_,k)=>!P.found.has(k) && !P.hints[k]);
-  if(i<0) return say("丸の中を、よーくごらんください");
+  if(i<0) return say(L("丸の中を、よーくごらんください","Look closely inside the circle"));
   const h = P.hints[i] || (P.hints[i] = {n:0, a:Math.random()*Math.PI*2}); h.n++;
-  const L = Math.max(q.w,q.h), [x,y,r] = q.ans[i], R = [L*.2, L*.11, r*1.3][h.n-1], off = Math.max(0, R-r)*.55;
+  const big = Math.max(q.w,q.h), [x,y,r] = q.ans[i], R = [big*.2, big*.11, r*1.3][h.n-1], off = Math.max(0, R-r)*.55;
   document.querySelectorAll(`.hint[data-i="${i}"]`).forEach(e=>e.remove());
   mark(ring("hint", x+Math.cos(h.a)*off, y+Math.sin(h.a)*off, R).replace("<div ", `<div data-i="${i}" `)); P.s = 1; place(); se("tap");
-  say(["この丸の、どこかですぞ","もう少し、しぼりましょう","ここですな"][h.n-1]);
+  say(L(["この丸の、どこかですぞ","もう少し、しぼりましょう","ここですな"],["Somewhere in this circle","Let us narrow it down","Right here"])[h.n-1]);
 }
 function finish(){
   const q = P.q, k = MONDAI.indexOf(q), next = MONDAI.slice().reverse().find(m=>!REC.done[m.id] && !locked(m));
-  const text = (q.who ? `「${q.title}」で、${q.who.length}人みんな見つけました！🔍` : q.kind==="sagashi" ? `「${q.title}」で、ららすけを見つけました！🔍` : `「${q.title}」の間違い探し、ぜんぶ見つけました！🔍`)+"\n#くま紳士のさがしもの\n";
-  fuki(); modal(`<img src="img/kuma_arigatou.webp" alt=""><h2>${q.who?"みんな見つけた！":q.kind==="sagashi"?"見つけた！":"ぜんぶ見つけた！"}</h2><p>${q.ato}</p>${P.hiraita?`<div style="margin:-6px 0 14px"><b>🔓 ゲームだけの問題が、ひらきました！</b></div>`:""}
-    <div class="row">${next?`<button class="main" id="nx">つぎの問題</button>`:""}<button id="ls">いちらん</button><button id="see">絵を見る</button>
-    <a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent(text)}&amp;url=${encodeURIComponent(URL_)}">X で見せる</a></div>${next?"":`<div class="small" style="margin-top:12px">いまある問題は、これでぜんぶ。つぎの問題を、お楽しみに！</div>`}`);
+  const text = L((q.who ? `「${q.title}」で、${q.who.length}人みんな見つけました！🔍` : q.kind==="sagashi" ? `「${q.title}」で、ららすけを見つけました！🔍` : `「${q.title}」の間違い探し、ぜんぶ見つけました！🔍`)+"\n#くま紳士のさがしもの\n",
+    (q.who ? `I found all ${q.who.length} friends in "${T(q,"title")}"! 🔍` : q.kind==="sagashi" ? `I found Lalasuke in "${T(q,"title")}"! 🔍` : `I spotted every difference in "${T(q,"title")}"! 🔍`)+"\nThe Gentleman Bear's Lost & Found\n");
+  fuki(); modal(`<img src="img/kuma_arigatou.webp" alt=""><h2>${q.who?L("みんな見つけた！","Everyone found!"):q.kind==="sagashi"?L("見つけた！","Found him!"):L("ぜんぶ見つけた！","All found!")}</h2><p>${T(q,"ato")}</p>${P.hiraita?`<div style="margin:-6px 0 14px"><b>🔓 ${L("ゲームだけの問題が、ひらきました！","The bonus puzzles are open!")}</b></div>`:""}
+    <div class="row">${next?`<button class="main" id="nx">${L("つぎの問題","Next puzzle")}</button>`:""}<button id="ls">${L("いちらん","All puzzles")}</button><button id="see">${L("絵を見る","See picture")}</button>
+    <a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent(text)}&amp;url=${encodeURIComponent(URL_)}">${L("X で見せる","Share on X")}</a></div>${next?"":`<div class="small" style="margin-top:12px">${L("いまある問題は、これでぜんぶ。つぎの問題を、お楽しみに！","That's every puzzle for now. More are on the way!")}</div>`}`);
   if(next) $("nx").onclick = ()=>{ se("click"); start(next); };
   $("ls").onclick = ()=>{ se("click"); closeModal(); home(); window.scrollTo(0,0); };
   $("see").onclick = ()=>{ closeModal(); };
 }
 $("back").onclick = ()=>{ se("click"); home(); };
 $("zin").onclick = ()=>zoom(1.6); $("zout").onclick = ()=>zoom(1/1.6); $("hint").onclick = hint;
-const sndLabel = () => { $("snd").textContent = REC.snd ? "🔊" : "🔇"; $("snd").setAttribute("aria-label", REC.snd ? "音をけす" : "音をだす"); };
+const sndLabel = () => { $("snd").textContent = REC.snd ? "🔊" : "🔇"; $("snd").setAttribute("aria-label", REC.snd ? L("音をけす","Sound off") : L("音をだす","Sound on")); };
 $("snd").onclick = ()=>{ REC.snd = !REC.snd; save(); sndLabel(); se("click"); };
 addEventListener("resize", layout);
-sndLabel(); home();
+setLang(LANG); home();
 </script>
 </body>
 </html>
