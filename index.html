@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>くま紳士のさがしもの — 探し絵と間違い探し</title>
 <meta name="description" content="くま紳士ららすけの、探し絵と間違い探し。時間制限なし、ブラウザで無料で遊べます">
+<meta property="og:type" content="website">
+<meta property="og:title" content="くま紳士のさがしもの">
+<meta property="og:description" content="探し絵と間違い探し。時間制限なし、ブラウザで無料で遊べます">
+<meta property="og:url" content="https://lalalalasuke-jpg.github.io/kuma-sagashi/">
+<meta property="og:image" content="https://lalalalasuke-jpg.github.io/kuma-sagashi/img/ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/kuma_base.webp">
 <style>
 :root{--ink:#4d3a30;--paper:#fffaf0;--bg:#f4ead9;--main:#a8623f;--red:#e0364a}
@@ -82,7 +88,7 @@ button,.btn{font:inherit;color:inherit;border:0;border-radius:999px;background:#
   <div id="foot"><button id="zout" aria-label="小さく">－</button><button id="zin" aria-label="大きく">＋</button><div id="msg"></div><button id="hint">ヒント</button></div>
 </div>
 <div id="modal"><div id="box"></div></div>
-<script src="data.js?v=257707e8"></script>
+<script src="data.js?v=c427a08b"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -96,8 +102,8 @@ const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(REC)); }catch
 const SE = {}; ["tap","heart","miss","clear","click"].forEach(n=>{ SE[n] = new Audio(`snd/${n}.mp3`); SE[n].preload = "auto"; });
 function se(n){ if(!REC.snd) return; try{ SE[n].currentTime = 0; SE[n].volume = .6; const p = SE[n].play(); if(p) p.catch(()=>{}); }catch(e){} }
 
-// ゲームだけの問題（gentei）は、ほかの問題を4つとくと開く。いちど開いたら、ずっと開いたまま
-const NEED = 4, solved = () => MONDAI.filter(q=>!q.gentei && REC.done[q.id]).length;
+// ゲームだけの問題（gentei）は、ほかの問題を3つとくと開く（12/30 はじめに入る問題が3つなので4→3）。いちど開いたら、ずっと開いたまま
+const NEED = 3, solved = () => MONDAI.filter(q=>!q.gentei && REC.done[q.id]).length;
 const locked = q => !!q.gentei && !REC.done[q.id] && solved()<NEED;
 const kindName = q => q.kind==="sagashi" ? "探し絵" : "間違い探し";
 function modal(html){ $("box").innerHTML = html; $("modal").classList.add("on"); $("box").scrollTop = 0; }
@@ -110,7 +116,7 @@ function home(){
   $("home").innerHTML = `<div id="head"><img src="img/kuma_base.webp" alt="くま紳士ららすけ"><div><h1>くま紳士の<br>さがしもの</h1><div class="small">探し絵と間違い探し</div></div></div>
     <div class="small" style="text-align:center">時間制限はないので、ごゆっくりどうぞ。<br>みつけた問題 <b>${n}</b> / ${MONDAI.length}</div>
     <div id="list">${MONDAI.slice().reverse().map(q=>`<button class="q${locked(q)?" kagi":""}" data-id="${q.id}"><img src="img/${q.id}_s.webp" alt=""><b>${locked(q)?"？？？":q.title}</b><span>${locked(q)?`あと${NEED-solved()}問とくと、ひらきます`:kindName(q)}</span>${locked(q)?`<span class="jo">🔒</span>`:""}${q.gentei?"<em>ゲームだけ</em>":""}${REC.done[q.id]?"<i>クリア</i>":""}</button>`).join("")}</div>
-    <p class="small" style="text-align:center;margin-top:22px">新しい問題は、X（<a href="https://x.com/lalakurosoft" target="_blank" rel="noopener">@lalakurosoft</a>）で土曜のお昼に。<br>答えが出たあと、ここにも増えていきます。<br>絵は AI イラストです。</p>`;
+    <p class="small" style="text-align:center;margin-top:22px">新しい問題は、X（<a href="https://x.com/lalakurosoft" target="_blank" rel="noopener">@lalakurosoft</a>）で土曜のお昼に。<br>ここにも、月に1回くらい、まとめて増えていきます。<br>絵は AI イラストです。</p>`;
   document.querySelectorAll(".q").forEach(el=>el.onclick=()=>{ const q = MONDAI.find(q=>q.id===el.dataset.id); if(locked(q)) return kagi(); se("click"); start(q); });
 }
 
